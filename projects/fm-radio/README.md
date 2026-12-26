@@ -5,11 +5,11 @@ Built-in FM radio on the Samsung Galaxy A21s (SM-A217F) running Pixel Experience
 
 ## Screenshots / لقطات الشاشة
 
-| Main screen / الشاشة الرئيسية | Settings / الإعدادات |
+| Main screen (playing) / الشاشة الرئيسية (تشغيل) | Settings / الإعدادات |
 |---|---|
-| ![FM main screen](images/fm-main.png) | ![FM settings](images/fm-settings.png) |
-| Main screen in English (LTR) / الشاشة الرئيسية بالإنجليزية | Settings in day mode / الإعدادات بالوضع النهاري |
-| ![FM main screen in English](images/fm-main-en.png) | ![FM settings in day mode](images/fm-settings-day.png) |
+| ![FM main screen](images/main-playing.png) | ![FM settings](images/settings.png) |
+| Sleep timer / مؤقت النوم | Recordings list / قائمة التسجيلات |
+| ![Sleep timer](images/settings-sleep-timer.png) | ![Recordings list](images/recordings-list.png) |
 
 ## Download & install / التحميل والتركيب
 
