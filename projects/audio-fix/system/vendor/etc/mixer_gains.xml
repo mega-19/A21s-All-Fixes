@@ -8,6 +8,8 @@
 	</path>
 
 	<path name="gain-media-speaker">
+		<ctl name="DAC Center Gain" value="140" />
+		<ctl name="DAC Gain" value="150 150" />
 	</path>
 
 	<path name="gain-media-headset">
