@@ -1,0 +1,6 @@
+id=a21s_audio_fix
+name=A21s Audio Fix
+version=1.0
+versionCode=1
+author=mega_19 (local)
+description=Restores stock-correct /vendor/etc mixer_paths.xml, mixer_gains.xml and default_volume_tables.xml (with a proper loudspeaker DAC gain block), undoing manual edits that broke loudspeaker/FM audio.

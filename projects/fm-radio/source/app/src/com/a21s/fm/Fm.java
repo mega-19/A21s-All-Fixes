@@ -112,8 +112,10 @@ public final class Fm {
     private volatile AudioTrack trk;
     private Thread audioThread;
     private volatile boolean daemonReady;
-    /** "headset" (wired) or "speaker" (loudspeaker); drives fm_route_on.sh. */
-    private volatile String outputDevice = "headset";
+    /** "headset" (wired) or "speaker" (loudspeaker); drives fm_route_on.sh.
+     *  Default is the loudspeaker (the phone has no wired headset attached,
+     *  so audio must not silently route there with no sound). */
+    private volatile String outputDevice = "speaker";
     private final java.util.concurrent.atomic.AtomicBoolean stopping =
             new java.util.concurrent.atomic.AtomicBoolean();
     private volatile boolean scanAbort;

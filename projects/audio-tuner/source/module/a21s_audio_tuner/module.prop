@@ -1,0 +1,6 @@
+id=a21s_audio_tuner
+name=A21s Audio Tuner (root)
+version=v1.0
+versionCode=1
+author=mega_19 (local)
+description=Root audio tuner: loudness curve + speaker/earpiece/headset DAC gains with sliders. Fully removable, restores stock on uninstall.

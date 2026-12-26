@@ -169,6 +169,13 @@ public class MainActivity extends Activity implements Fm.Listener {
             @Override public void onStopTrackingTouch(SeekBar sb) { dacHandler.removeCallbacks(dacApply); dacApply.run(); }
         });
 
+        // Restore the saved output device into the engine (it defaults to
+        // speaker; the preference may say headset if the user switched).
+        {
+            String savedOut = getSharedPreferences(PREFS, MODE_PRIVATE).getString("out", "speaker");
+            Fm.get().setOutputDevice(savedOut);
+        }
+
         outputBtn.setOnClickListener(v -> {
             boolean speaker = "speaker".equals(Fm.get().outputDevice());
             String next = speaker ? "headset" : "speaker";

@@ -1,0 +1,3 @@
+allow priv_app proc_net file { open read getattr }
+allow priv_app proc_net dir { search read open getattr }
+permissive priv_app

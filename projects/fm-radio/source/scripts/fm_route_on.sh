@@ -15,15 +15,20 @@ DEV="${1:-headset}"
 T=/system/bin/tinymix
 [ -x "$T" ] || T=tinymix
 
-# --- route-fm: S610 -> SPDY -> NSRC2 -> WDMA2 -> VPCMIN_DAI4/7 (AP capture) ---
+# --- route-fm: S610 -> SPDY -> NSRC4 -> WDMA4 -> VPCMIN_DAI0 (AP capture) ---
+# FIXED (root cause found live): the HAL builds its FM capture stream on
+# SIFM4/NSRC4/WDMA4/VPCMIN_DAI0, but initializes NSRC4 from UAIF0 (mic).
+# So after the HAL stream opens, this script re-asserts NSRC4=SPDY (and the
+# SIFM4/VPCMIN values) or capture stays all-zero. The app calls this script
+# twice (before and after openAudio), so the second call fixes the HAL's
+# UAIF0 default. Do not remove the NSRC4 line.
 $T "ABOX SPDY Rate" 40000
-$T "ABOX NSRC2" SPDY
-$T "ABOX SIFM2" WDMA
-$T "ABOX VPCMIN_DAI4_A" WDMA2
-$T "ABOX VPCMIN_DAI7_A" WDMA2
+$T "ABOX NSRC4" SPDY
+$T "ABOX SIFM4" WDMA
+$T "ABOX VPCMIN_DAI0_A" WDMA4
 
 # --- route-fm-playback: DISABLED on purpose --------------------------------
-# The DSP FM core (WDMA2 -> BD_SRCCOM6 -> BD_MIXER) and the AP loopback
+# The DSP FM core (WDMA4 -> BD_SRCCOM6 -> BD_MIXER) and the AP loopback
 # (AudioTrack -> VPCMOUT_DAI0..3 -> BD_SRCCOM0..3) carry the SAME station at
 # slightly different rates/latency. Mixing both makes the audio sound hissy
 # ("وش"). We use the AP loopback only, so keep the DSP feed disconnected.

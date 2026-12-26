@@ -1,0 +1,6 @@
+id=a21s_ims_port
+name=A21s IMS/VoLTE Port (test)
+version=v0.1-test
+versionCode=1
+author=mega_19
+description=Ports the Samsung OneUI 12 IMS stack (com.sec.imsservice) onto the PixelExperience 13 GSI for SM-A217F. Installs the patched service as a privileged app. Fully removable.

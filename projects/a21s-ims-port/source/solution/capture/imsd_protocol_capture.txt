@@ -1,0 +1,22 @@
+# IMSD protocol capture (Samsung IMS stack -> /dev/socket/imsd)
+#
+# Captured live from com.sec.imsservice (uid u0a172) while it negotiated
+# IMS IPsec for VoLTE. Null-terminated ASCII command per connection.
+#
+# Format:
+#   ipsec <add|del> <spi_uc> <spi_us> <spi_pc> <spi_ps> \
+#         <port_uc> <port_us> <port_pc> <port_ps> \
+#         <ealg> <ekey_hex> <aalg> <akey_hex> <ipver> <ue_ip> <pcscf_ip>
+#
+# Mapping (observed against the SIP Security-Client / Security-Server headers):
+#   spi_uc/port_uc = UE  (client) SPI / port
+#   spi_us/port_us = UE  (server) SPI / port
+#   spi_pc/port_pc = P-CSCF (client) SPI / port
+#   spi_ps/port_ps = P-CSCF (server) SPI / port
+#
+# The native imsd turns each command into PF_KEY SADB_ADD/SADB_DEL requests;
+# the kernel then exposes them as `ip xfrm state` / `ip xfrm policy`.
+
+ipsec add 85997 85998 1749103706 3742328949 6101 6100 50601 50600 aes-cbc 7F15CD66A26FDB3D0CB54AA33618B56F hmac-sha-1-96 FD3AE22B32E68C187025EA3BD634473A ipv6 fc18:0:6c:6875:18ef:c9e8:304e:7d1c fc18:0:0:1::a
+ipsec del 85997 85998 1749103706 3742328949 6101 6100 50601 50600 aes-cbc 7F15CD66A26FDB3D0CB54AA33618B56F hmac-sha-1-96 FD3AE22B32E68C187025EA3BD634473A ipv6 fc18:0:6c:6875:18ef:c9e8:304e:7d1c fc18:0:0:1::a
+ipsec add 36032 36033 3427935395 2325244931 6201 6200 50601 50600 aes-cbc CD9CE3A30E1DBB23B10D7E708A2E558D hmac-sha-1-96 271309B3CE26908B664479252C88F21C ipv6 fc18:0:6c:6875:18ef:c9e8:304e:7d1c fc17:0:0:1::1

@@ -1,0 +1,12 @@
+#!/system/bin/sh
+magiskpolicy --live "permissive priv_app"
+magiskpolicy --live "allow magisk system_file file execute"
+magiskpolicy --live "allow magisk system_file file execute_no_trans"
+magiskpolicy --live "allow magisk system_file file read"
+magiskpolicy --live "allow magisk system_file file open"
+magiskpolicy --live "allow magisk system_file file getattr"
+magiskpolicy --live "allow magisk system_file file map"
+magiskpolicy --live "allow magisk socket_device sock_file write"
+magiskpolicy --live "allow magisk socket_device sock_file read"
+magiskpolicy --live "allow magisk socket_device sock_file create"
+magiskpolicy --live "allow magisk socket_device sock_file getattr"
