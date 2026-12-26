@@ -1,10 +1,7 @@
-# RD9700 USB Ethernet (SM-A217F, kernel 4.19.132-24202344)
+# RD9700 USB Ethernet / إيثرنت USB (SM-A217F, kernel 4.19.132-24202344)
 
-Bringing up a USB 2.0 10/100 Ethernet dongle (CoreChip RD9700, `0fe6:9700`,
-MAC `00:e0:4c:53:44:58`) on the A21s over OTG. Status: enumeration, MAC read,
-interface registration and link detection all proven working; traffic still
-stalls on this phone's full-speed host path (see Diagnosis). Phone was left
-clean (no module loaded).
+Bringing up a USB 2.0 10/100 Ethernet dongle (CoreChip RD9700, `0fe6:9700`, MAC `00:e0:4c:53:44:58`) on the A21s over OTG. Status: enumeration, MAC read, interface registration and link detection all proven working; traffic still stalls on this phone's full-speed host path (see Diagnosis). Phone was left clean (no module loaded).  
+تشغيل محوّل إيثرنت USB 2.0 ‏10/100 (CoreChip RD9700، `0fe6:9700`) على الـA21s عبر OTG. الحالة: التعديد وقراءة الـMAC وتسجيل الواجهة وكشف اللينك كلها شغالة ومثبتة؛ الترافيك لسه بيعلّق على مسار الـfull-speed بتاع التليفون (شوف التشخيص). التليفون اتساب نضيف (من غير موديول محمّل).
 
 ## Modules (`modules/`) — all built for kernel `4.19.132-24202344`
 | File | Built against | Notes |

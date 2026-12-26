@@ -1,4 +1,8 @@
-# A21s VoLTE Project — نسخة كاملة (D:)
+# A21s VoLTE Project / مشروع VoLTE — نسخة كاملة (D:)
+
+**EN summary:** VoLTE bring-up on the SM-A217F (PixelExperience Plus 13 GSI) by porting Samsung's IMS stack — the stock `com.sec.imsservice` relies on the native `imsd` daemon (PF_KEY/IPsec via `/dev/socket/imsd`), which doesn't start cleanly on a GSI. The work pivoted to the Phh IMS stack (`amikhasenko/ims` port) with extensive on-device fixes (codec negotiation to G.711 PCMA, audio routing, bearer loss analysis). **Status: PAUSED and fully rolled back from the device at the user's request** — this folder is the complete reference (zip + sources + analysis). The Arabic body below is the full project record.
+
+**ملخص عربي:** تشغيل VoLTE على SM-A217F (PixelExperience Plus 13 GSI) ببورت طبقة IMS من سامسونج، والشغل اتحوّل لاحقًا لستاك Phh IMS مع إصلاحات كتير على الجهاز (تفاوض G.711، توجيه صوت، تحليل فقد حزم الـbearer). **الحالة: متوقف مؤقتًا ومتراجع عنه من الجهاز** — الفولدر ده المرجع الكامل (زيب + سورس + تحليل).
 
 نسخة منظمة ومستقلة من مشروع تشغيل **VoLTE على Samsung Galaxy A21s (SM-A217F)**
 اللي شغّال بـ **PixelExperience Plus 13 GSI**، عن طريق بورت طبقة IMS من ستوك OneUI 12.
