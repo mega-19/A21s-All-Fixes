@@ -8,10 +8,13 @@ Built-in FM radio on the Samsung Galaxy A21s (SM-A217F) running Pixel Experience
 | Main screen / الشاشة الرئيسية | Settings / الإعدادات |
 |---|---|
 | ![FM main screen](images/fm-main.png) | ![FM settings](images/fm-settings.png) |
+| Main screen in English (LTR) / الشاشة الرئيسية بالإنجليزية | Settings in day mode / الإعدادات بالوضع النهاري |
+| ![FM main screen in English](images/fm-main-en.png) | ![FM settings in day mode](images/fm-settings-day.png) |
 
 ## Download & install / التحميل والتركيب
 
-- `A21s-FM-Radio-v1.5.zip` — Magisk module (current build: app 2.8, fixed `SIFM4/NSRC4/SPDY` capture route) / موديول Magisk (النسخة الحالية: تطبيق 2.8 + إصلاح مسار الالتقاط SIFM4)
+- `A21s-FM-Radio-v1.5.zip` — Magisk module (current build: app 2.8, fixed `SIFM4/NSRC4/SPDY` capture route, full EN/AR UI with RTL/LTR mirroring, working day/night themes and recordings list in Settings) / موديول Magisk (النسخة الحالية: تطبيق 2.8 + إصلاح مسار الالتقاط SIFM4 + واجهة EN/AR كاملة مع انعكاس الاتجاه وثيمات نهاري/ليلي شغالة وقائمة تسجيلات شغالة في الإعدادات)
+- MD5: `d54e6ecf691a5fe678d11090dd1a0fe1`
 - **Install / التركيب**: flash the zip from Magisk → Modules → Install from storage, then reboot. Open **A21s FM Radio** and grant root once.  
   ثبّت الزيب من Magisk ← Modules ← Install from storage، ثم أعد التشغيل. افتح تطبيق **A21s FM Radio** وامنحه صلاحية root مرة واحدة.
 - Antenna = the wired headset cable (3.5mm) — reception is very weak without it.  

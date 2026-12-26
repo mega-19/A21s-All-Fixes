@@ -200,7 +200,7 @@ public final class Fm {
         synchronized (st) {
             if (msg != null) {
                 st.msg = msg;
-                if (!msg.startsWith("بحث")) android.util.Log.i("FmRadio", "msg: " + msg);
+                if (!msg.startsWith("بحث") && !msg.startsWith("Searching") && !msg.startsWith("Search") && !msg.startsWith("Auto-scan")) android.util.Log.i("FmRadio", "msg: " + msg);
             }
             snap = snapshot();
         }
@@ -217,7 +217,7 @@ public final class Fm {
         if (st.running || st.busy || stopping.get()) return;
         wanted = true;
         synchronized (st) { st.busy = true; st.freq = clamp(freq); }
-        update("جاري التشغيل…");
+        update(s(R.string.starting));
         new Thread(this::startBlocking, "fm-start").start();
     }
 
@@ -225,7 +225,7 @@ public final class Fm {
         if (stopping.getAndSet(true)) return;
         wanted = false;
         synchronized (st) { st.busy = true; }
-        update("جاري الإيقاف…");
+        update(s(R.string.stopping));
         new Thread(() -> {
             try {
                 stopBlocking();
@@ -296,6 +296,14 @@ public final class Fm {
 
     public String rdsPs() { return rdsPs; }
     public String rdsRt() { return rdsRt; }
+
+    /** Localized string via the (freshly wrapped) app context. */
+    private String s(int res, Object... args) {
+        Context c = recCtx;
+        if (c == null) return "";
+        try { return LocaleHelper.wrap(c).getString(res, args); }
+        catch (Throwable ignored) { return ""; }
+    }
 
     public void setRecordContext(Context c) {
         if (c != null) recCtx = c.getApplicationContext();
@@ -508,7 +516,7 @@ public final class Fm {
         if (st.running) {
             new Thread(() -> {
                 route(true);
-                update("الصوت: " + ("speaker".equals(d) ? "السماعة الخارجية" : "سماعة الأذن"));
+                update(s(R.string.audio_output_fmt, s("speaker".equals(d) ? R.string.output_speaker : R.string.output_headset)));
             }, "fm-outdev").start();
         }
     }
@@ -528,7 +536,7 @@ public final class Fm {
             try {
                 doScan(up);
             } catch (Throwable t) {
-                update("فشل البحث: " + t);
+                update(s(R.string.search_failed_fmt, t));
             } finally {
                 scanThread = null;
                 update(null);
@@ -550,7 +558,7 @@ public final class Fm {
             try {
                 res = doScanAll();
             } catch (Throwable t) {
-                update("فشل البحث التلقائي: " + t);
+                update(s(R.string.auto_search_failed_fmt, t));
             } finally {
                 scanAllThread = null;
                 ScanAllCallback c = scanAllCallback;
@@ -582,7 +590,7 @@ public final class Fm {
                 step(ff);
                 levels[idx] = measure();
                 done++;
-                update("بحث تلقائي " + (done * 100 / steps) + "% · " + String.format(Locale.US, "%.1f", ff) + " MHz");
+                update(s(R.string.auto_search_progress_fmt, done * 100 / steps, String.format(Locale.US, "%.1f", ff)));
             }
         } finally {
             mutePlayback(false);
@@ -623,7 +631,7 @@ public final class Fm {
         resetRds();
         Collections.sort(out);
         if (!wanted) return new ArrayList<Double>();
-        update("بحث تلقائي: وُجدت " + out.size() + " محطة");
+        update(s(R.string.auto_search_done_fmt, out.size()));
         return out;
     }
 
@@ -661,7 +669,7 @@ public final class Fm {
                 double ff = MIN_MHZ + idx / 10.0;
                 step(ff);
                 levels[idx] = measure();
-                update("بحث " + (k * 100 / steps) + "% · " + String.format(Locale.US, "%.1f", ff) + " MHz");
+                update(s(R.string.search_progress_fmt, k * 100 / steps, String.format(Locale.US, "%.1f", ff)));
             }
         } finally {
             mutePlayback(false);
@@ -689,12 +697,12 @@ public final class Fm {
 
         if (Double.isNaN(found)) {
             tuneBack(start);
-            update("مفيش محطة واضحة");
+            update(s(R.string.no_clear_station));
             return;
         }
         send("tune " + String.format(Locale.US, "%.1f", found));
         synchronized (st) { st.freq = found; st.busy = false; }
-        update("محطة: " + String.format(Locale.US, "%.1f", found) + " MHz");
+        update(s(R.string.station_found_fmt, String.format(Locale.US, "%.1f", found)));
     }
 
     private void mutePlayback(boolean mute) {
@@ -724,7 +732,7 @@ public final class Fm {
     private void step(double ff) {
         send("tune " + String.format(Locale.US, "%.1f", ff));
         synchronized (st) { st.freq = ff; st.busy = true; }
-        update("بحث… " + String.format(Locale.US, "%.1f", ff) + " MHz");
+        update(s(R.string.searching_fmt, String.format(Locale.US, "%.1f", ff)));
     }
 
     /**
@@ -761,18 +769,18 @@ public final class Fm {
 
     private void startBlocking() {
         try {
-            if (!hasRoot()) { fail("محتاج صلاحية root (Magisk)"); return; }
+            if (!hasRoot()) { fail(s(R.string.need_root)); return; }
             android.util.Log.i("FmRadio", "bin dir = " + binDir());
 
             FileNames fn = new FileNames(binDir());
 
             // 0. clean slate: a previous session may have died without cleanup
-            update("تهيئة…");
+            update(s(R.string.initializing));
             suBlocking("sh " + fn.stop, 20000);
 
             // 1. HAL FM_ON, then the tuner daemon (script exec's fmctl, so the
             //    daemon owns our stdin/stdout pipes)
-            update("تشغيل مسار الصوت…");
+            update(s(R.string.starting_audio_path));
             Process p = new ProcessBuilder("su", "-c", "sh " + fn.on)
                     .redirectErrorStream(true).start();
             daemon = p;
@@ -791,7 +799,7 @@ public final class Fm {
             long until = System.currentTimeMillis() + 5000;
             while (!daemonReady && System.currentTimeMillis() < until) Thread.sleep(100);
             if (!daemonReady) {
-                fail("الـtuner مفتوحش — اتأكد إن التطبيق واخد root");
+                fail(s(R.string.tuner_failed));
                 return;
             }
             send("vol 15");
@@ -804,12 +812,12 @@ public final class Fm {
             Thread.sleep(500);
 
             // 3. route the chip output into the ABOX capture path
-            update("توجيه المسار…");
+            update(s(R.string.routing_path));
             route(true);
 
             // 4. start the audio pipeline
-            update("فتح مسار الالتقاط…");
-            if (!openAudio()) { fail("فشل فتح مسار الصوت"); return; }
+            update(s(R.string.opening_capture));
+            if (!openAudio()) { fail(s(R.string.audio_open_failed)); return; }
 
             // 4b. the HAL skips playback routing while FM is on, so re-assert the
             //     full fm_radio-headset/speaker route now that the streams exist.
@@ -817,10 +825,10 @@ public final class Fm {
             Thread.sleep(120);
 
             synchronized (st) { st.running = true; st.busy = false; }
-            update("شغّال");
+            update(s(R.string.running));
             startPolling();
         } catch (Throwable t) {
-            fail("خطأ: " + t);
+            fail(s(R.string.error_fmt, t));
         }
     }
 
@@ -866,7 +874,7 @@ public final class Fm {
             if (savedName != null && recCtx != null) {
                 final String n = savedName;
                 ui.post(() -> android.widget.Toast.makeText(recCtx,
-                        "تم حفظ التسجيل: " + n, android.widget.Toast.LENGTH_LONG).show());
+                        s(R.string.rec_saved, n), android.widget.Toast.LENGTH_LONG).show());
             }
         }
         resetRds();
@@ -883,7 +891,7 @@ public final class Fm {
             st.running = false; st.busy = false; st.capturing = false;
             st.rms = 0; st.peak = 0; st.level = 0; st.rssi = -1; st.snr = -1;
         }
-        update("متوقف");
+        update(s(R.string.stopped));
     }
 
     private void killDaemon() {

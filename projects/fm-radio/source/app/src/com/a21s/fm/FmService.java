@@ -73,7 +73,7 @@ public class FmService extends Service {
                 new Intent(this, FmService.class).setAction(ACTION_STOP),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         String title = String.format(java.util.Locale.US, "FM %s MHz", fmt(s.freq));
-        String text = (s.msg != null && !s.msg.isEmpty()) ? s.msg : (s.running ? "شغّال" : "متوقف");
+        String text = (s.msg != null && !s.msg.isEmpty()) ? s.msg : (s.running ? LocaleHelper.wrap(this).getString(R.string.running) : LocaleHelper.wrap(this).getString(R.string.stopped));
         return new Notification.Builder(this, CH)
                 .setSmallIcon(android.R.drawable.ic_media_play)
                 .setContentTitle(title)
@@ -81,7 +81,7 @@ public class FmService extends Service {
                 .setContentIntent(pi)
                 .addAction(new Notification.Action.Builder(
                         android.graphics.drawable.Icon.createWithResource(this, android.R.drawable.ic_media_pause),
-                        "إغلاق", stop).build())
+                        LocaleHelper.wrap(this).getString(R.string.close), stop).build())
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .build();
@@ -93,6 +93,14 @@ public class FmService extends Service {
 
     private void updateNotification(Fm.State s) {
         if (!foreground) return;
+        // Radio fully stopped -> dismiss the notification immediately.
+        if (!s.running && !s.busy) {
+            try { stopForeground(Service.STOP_FOREGROUND_REMOVE); } catch (Throwable ignored) { }
+            try { getSystemService(NotificationManager.class).cancel(1); } catch (Throwable ignored) { }
+            foreground = false;
+            try { stopSelf(); } catch (Throwable ignored) { }
+            return;
+        }
         try {
             getSystemService(NotificationManager.class).notify(1, build(s));
         } catch (Throwable ignored) { }
@@ -102,6 +110,7 @@ public class FmService extends Service {
     public void onDestroy() {
         foreground = false;
         try { stopForeground(Service.STOP_FOREGROUND_REMOVE); } catch (Throwable ignored) { }
+        try { getSystemService(NotificationManager.class).cancel(1); } catch (Throwable ignored) { }
         if (listener != null) Fm.get().removeListener(listener);
         Fm.get().stop();
         super.onDestroy();

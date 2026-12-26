@@ -29,37 +29,47 @@
             android:layout_weight="1"
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
-            android:text="راديو FM"
+            android:text="@string/app_name"
             android:textColor="@color/text"
             android:textSize="20sp"
             android:fontFamily="sans-serif-medium" />
+
+        <ImageButton
+            android:id="@+id/btnOutput"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@android:color/transparent"
+            android:contentDescription="@string/output_speaker"
+            android:padding="8dp"
+            android:src="@drawable/ic_speaker"
+            android:tint="@color/primary" />
 
         <ImageButton
             android:id="@+id/btnRecord"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:background="@android:color/transparent"
-            android:contentDescription="تسجيل الراديو"
+            android:contentDescription="@string/record_radio_desc"
             android:padding="8dp"
             android:src="@drawable/ic_record"
             android:tint="@color/muted" />
 
         <ImageButton
-            android:id="@+id/btnSleep"
+            android:id="@+id/btnSettings"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:background="@android:color/transparent"
-            android:contentDescription="مؤقت النوم"
+            android:contentDescription="@string/settings"
             android:padding="8dp"
-            android:src="@drawable/ic_timer"
-            android:tint="@color/muted" />
+            android:src="@drawable/ic_settings"
+            android:tint="@color/primary" />
 
         <ImageButton
             android:id="@+id/btnPowerTop"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:background="@android:color/transparent"
-            android:contentDescription="إغلاق التطبيق"
+            android:contentDescription="@string/close_app"
             android:padding="8dp"
             android:src="@drawable/ic_power"
             android:tint="@color/primary" />
@@ -99,7 +109,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="متوقف"
+                        android:text="@string/stopped"
                         android:textColor="@color/muted"
                         android:textSize="13sp" />
 
@@ -130,7 +140,7 @@
                         android:layout_width="48dp"
                         android:layout_height="48dp"
                         android:background="@drawable/bg_round_btn"
-                        android:contentDescription="السابق"
+                        android:contentDescription="@string/previous"
                         android:padding="12dp"
                         android:src="@drawable/ic_skip_prev"
                         android:tint="@color/text" />
@@ -173,7 +183,7 @@
                                 android:layout_width="36dp"
                                 android:layout_height="36dp"
                                 android:background="@android:color/transparent"
-                                android:contentDescription="مفضلة"
+                                android:contentDescription="@string/favorite"
                                 android:padding="4dp"
                                 android:src="@drawable/ic_star_border"
                                 android:tint="@color/primary" />
@@ -185,7 +195,7 @@
                         android:layout_width="48dp"
                         android:layout_height="48dp"
                         android:background="@drawable/bg_round_btn"
-                        android:contentDescription="التالي"
+                        android:contentDescription="@string/next_station"
                         android:padding="12dp"
                         android:src="@drawable/ic_skip_next"
                         android:tint="@color/text" />
@@ -224,7 +234,7 @@
                     android:max="100"
                     android:progress="0"
                     android:progressTint="@color/primary"
-                    android:progressBackgroundTint="#33404D" />
+                    android:progressBackgroundTint="@color/outline" />
 
                 <SeekBar
                     android:id="@+id/seek"
@@ -246,79 +256,27 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="87.5"
-                        android:textColor="#6E7B87"
+                        android:textColor="@color/muted"
                         android:textSize="11sp" />
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="108.0"
-                        android:textColor="#6E7B87"
+                        android:textColor="@color/muted"
                         android:textSize="11sp" />
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- power row -->
-            <Button
-                android:id="@+id/power"
-                android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:layout_marginTop="14dp"
-                android:background="@drawable/bg_power"
-                android:elevation="2dp"
-                android:minWidth="0dp"
-                android:paddingStart="18dp"
-                android:paddingEnd="18dp"
-                android:text="تشغيل"
-                android:textAllCaps="false"
-                android:textColor="@color/onPrimary"
-                android:textSize="16sp"
-                android:fontFamily="sans-serif-medium" />
+            <!-- play/stop moved to the top power icon; bottom button removed -->
 
-            <!-- output row -->
-            <Button
-                android:id="@+id/output"
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_pill"
-                android:text="السماعة الخارجية"
-                android:textAllCaps="false"
-                android:textColor="@color/text"
-                android:textSize="14sp" />
+            <!-- output toggle moved to the top-bar speaker icon -->
 
-            <!-- audio settings + recordings row -->
+            <!-- audio settings + recordings moved to SettingsActivity (gear icon) -->
             <LinearLayout
+                android:id="@+id/audioPanel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:orientation="horizontal">
-
-                <Button
-                    android:id="@+id/btnAudio"
-                    android:layout_width="0dp"
-                    android:layout_height="44dp"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="6dp"
-                    android:background="@drawable/bg_pill"
-                    android:text="الصوت والتكبير"
-                    android:textAllCaps="false"
-                    android:textColor="@color/text"
-                    android:textSize="14sp"
-                    android:fontFamily="sans-serif-medium" />
-
-                <Button
-                    android:id="@+id/btnRecList"
-                    android:layout_width="0dp"
-                    android:layout_height="44dp"
-                    android:layout_weight="1"
-                    android:layout_marginStart="6dp"
-                    android:background="@drawable/bg_pill"
-                    android:text="التسجيلات"
-                    android:textAllCaps="false"
-                    android:textColor="@color/text"
-                    android:textSize="14sp"
-                    android:fontFamily="sans-serif-medium" />
-            </LinearLayout>
+                android:visibility="gone" />
 
             <!-- advanced card -->
             <LinearLayout
@@ -334,7 +292,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="الصوت"
+                    android:text="@string/audio_section"
                     android:textColor="@color/text"
                     android:textSize="14sp"
                     android:fontFamily="sans-serif-medium" />
@@ -361,7 +319,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:gravity="center"
-                        android:text="التكبير التلقائي 15/15"
+                        android:text=""
                         android:textColor="@color/muted"
                         android:textSize="13sp" />
 
@@ -381,7 +339,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:gravity="center"
-                    android:text="DAC Gain 130 · +0.0 dB من الستوك"
+                    android:text=""
                     android:textColor="@color/muted"
                     android:textSize="13sp" />
 
@@ -401,7 +359,7 @@
                     android:layout_marginTop="10dp"
                     android:gravity="center"
                     android:text=""
-                    android:textColor="#6E7B87"
+                    android:textColor="@color/muted"
                     android:textSize="11sp" />
             </LinearLayout>
 
@@ -418,7 +376,7 @@
                     android:layout_height="40dp"
                     android:layout_weight="1"
                     android:gravity="center"
-                    android:text="المفضلة"
+                    android:text="@string/tab_favorites"
                     android:textColor="@color/primary"
                     android:textSize="14sp"
                     android:fontFamily="sans-serif-medium" />
@@ -429,7 +387,7 @@
                     android:layout_height="40dp"
                     android:layout_weight="1"
                     android:gravity="center"
-                    android:text="المحطات"
+                    android:text="@string/tab_stations"
                     android:textColor="@color/muted"
                     android:textSize="14sp" />
             </LinearLayout>
@@ -449,7 +407,7 @@
                     android:layout_width="0dp"
                     android:layout_height="2dp"
                     android:layout_weight="1"
-                    android:background="#22303B" />
+                    android:background="@color/card3" />
             </LinearLayout>
 
             <TextView
@@ -458,8 +416,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:gravity="center"
-                android:text="اضغط ★ عشان تحفظ المحطة الحالية"
-                android:textColor="#6E7B87"
+                android:text="@string/station_hint"
+                android:textColor="@color/muted"
                 android:textSize="12sp" />
 
             <LinearLayout

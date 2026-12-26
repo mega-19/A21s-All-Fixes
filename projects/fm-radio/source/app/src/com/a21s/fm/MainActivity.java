@@ -47,7 +47,37 @@ import java.util.Locale;
 
 public class MainActivity extends Activity implements Fm.Listener {
 
-    private static final String PREFS = "fm";
+    static final String PREFS = "fm";
+
+    // Shared sleep-timer state (owned here; SettingsActivity drives it).
+    private static Runnable sleepRunnableShared;
+    private static int sleepMinutesShared = 0;
+    private static Handler sleepHandler;
+
+    static boolean isSleepActive() { return sleepMinutesShared > 0; }
+
+    static void cancelSleepTimer() {
+        if (sleepHandler != null && sleepRunnableShared != null) sleepHandler.removeCallbacks(sleepRunnableShared);
+        sleepRunnableShared = null;
+        sleepMinutesShared = 0;
+    }
+
+    static void startSleepTimer(Context ctx, int minutes) {
+        cancelSleepTimer();
+        if (sleepHandler == null) sleepHandler = new Handler(Looper.getMainLooper());
+        sleepMinutesShared = minutes;
+        sleepRunnableShared = () -> {
+            sleepMinutesShared = 0;
+            try { Fm.get().stop(); } catch (Throwable ignored) { }
+            try { FmService.stop(ctx); } catch (Throwable ignored) { }
+        };
+        sleepHandler.postDelayed(sleepRunnableShared, minutes * 60_000L);
+    }
+
+    // Entry point for SettingsActivity recordings list.
+    static void showRecordingsDialogPublic(Context c) {
+        if (c instanceof MainActivity) ((MainActivity) c).showRecordingsDialog();
+    }
     private static final String KEY_FAVS = "favs";
     private static final String KEY_ALL = "all_stations";
 
@@ -57,14 +87,14 @@ public class MainActivity extends Activity implements Fm.Listener {
     private LinearLayout stationList;
     private ProgressBar meter;
     private SeekBar seek, dacSeek;
-    private Button powerBtn, outputBtn, btnAudio, btnRecList;
+    private ImageButton btnOutput;
 
     private final BroadcastReceiver closeReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) { closeApp(false); }
     };
     private View audioPanel;
     private ScrollView scrollView;
-    private ImageButton favBtn, btnSleep, btnPowerTop, btnRecord;
+    private ImageButton favBtn, btnSettings, btnPowerTop, btnRecord;
     private AudioManager am;
     private boolean userSeeking;
     private boolean showFavs = true;
@@ -73,8 +103,7 @@ public class MainActivity extends Activity implements Fm.Listener {
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final Handler dacHandler = new Handler(Looper.getMainLooper());
-    private Runnable sleepRunnable;
-    private int sleepMinutes = 0;
+    // (sleep timer state is static/shared above; SettingsActivity owns the UI)
 
     private final Runnable dacApply = () -> {
         int v = dacSeek.getProgress();
@@ -84,8 +113,14 @@ public class MainActivity extends Activity implements Fm.Listener {
     };
 
     @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(LocaleHelper.wrap(base));
+    }
+
+    @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        setTheme(LocaleHelper.appTheme(this));
         setContentView(R.layout.activity_main);
         am = getSystemService(AudioManager.class);
 
@@ -96,8 +131,7 @@ public class MainActivity extends Activity implements Fm.Listener {
         infoView = findViewById(R.id.info);
         meter = findViewById(R.id.meter);
         seek = findViewById(R.id.seek);
-        powerBtn = findViewById(R.id.power);
-        outputBtn = findViewById(R.id.output);
+        btnOutput = findViewById(R.id.btnOutput);
         gainLabel = findViewById(R.id.gainLabel);
         dacSeek = findViewById(R.id.dacSeek);
         dacLabel = findViewById(R.id.dacLabel);
@@ -109,28 +143,20 @@ public class MainActivity extends Activity implements Fm.Listener {
         stationHint = findViewById(R.id.stationHint);
         favBtn = findViewById(R.id.favBtn);
         badgeStereo = findViewById(R.id.badgeStereo);
-        btnSleep = findViewById(R.id.btnSleep);
+        btnSettings = findViewById(R.id.btnSettings);
         btnPowerTop = findViewById(R.id.btnPowerTop);
         btnRecord = findViewById(R.id.btnRecord);
         Fm.get().setRecordContext(this);
         btnRecord.setOnClickListener(v -> toggleRecord());
-        btnRecList = findViewById(R.id.btnRecList);
-        btnRecList.setOnClickListener(v -> showRecordingsDialog());
         try {
             registerReceiver(closeReceiver, new IntentFilter(FmService.ACTION_CLOSE),
                     Context.RECEIVER_NOT_EXPORTED);
         } catch (Throwable ignored) { }
-        btnAudio = findViewById(R.id.btnAudio);
+        // Audio panel + recordings + sleep timer now live in SettingsActivity.
         audioPanel = findViewById(R.id.audioPanel);
         scrollView = findViewById(R.id.scroll);
-        boolean audioOpen = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean("audio_open", false);
-        audioPanel.setVisibility(audioOpen ? View.VISIBLE : View.GONE);
-        btnAudio.setOnClickListener(v -> {
-            boolean show = audioPanel.getVisibility() != View.VISIBLE;
-            audioPanel.setVisibility(show ? View.VISIBLE : View.GONE);
-            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean("audio_open", show).apply();
-            if (show) scrollView.post(() -> scrollView.smoothScrollTo(0, Math.max(0, audioPanel.getTop() - dp(8))));
-        });
+        btnSettings.setOnClickListener(v ->
+            startActivity(new Intent(this, SettingsActivity.class)));
 
         Fm.get().setOutputDevice("headset");
         renderOutput();
@@ -169,14 +195,12 @@ public class MainActivity extends Activity implements Fm.Listener {
             @Override public void onStopTrackingTouch(SeekBar sb) { dacHandler.removeCallbacks(dacApply); dacApply.run(); }
         });
 
-        // Restore the saved output device into the engine (it defaults to
-        // speaker; the preference may say headset if the user switched).
-        {
-            String savedOut = getSharedPreferences(PREFS, MODE_PRIVATE).getString("out", "speaker");
-            Fm.get().setOutputDevice(savedOut);
-        }
+        // Always start on the wired headset (user toggles to speaker manually
+        // via the top speaker icon; the choice is not restored across launches).
+        Fm.get().setOutputDevice("headset");
+        renderOutput();
 
-        outputBtn.setOnClickListener(v -> {
+        btnOutput.setOnClickListener(v -> {
             boolean speaker = "speaker".equals(Fm.get().outputDevice());
             String next = speaker ? "headset" : "speaker";
             Fm.get().setOutputDevice(next);
@@ -203,12 +227,12 @@ public class MainActivity extends Activity implements Fm.Listener {
             }
         });
 
-        powerBtn.setOnClickListener(v -> togglePower());
-        btnPowerTop.setOnClickListener(v -> closeApp(true));
+        // Top power icon toggles the radio (former bottom button, removed).
+        btnPowerTop.setOnClickListener(v -> togglePower());
 
         favBtn.setOnClickListener(v -> toggleFavorite());
         findViewById(R.id.freqBox).setOnClickListener(v -> showManualFreqDialog());
-        btnSleep.setOnClickListener(v -> showSleepDialog());
+        // btnSettings wired above (replaces old sleep-timer button slot).
         tabFav.setOnClickListener(v -> { showFavs = true; renderTabs(); renderStations(); });
         tabAll.setOnClickListener(v -> { showFavs = false; renderTabs(); renderStations(); });
 
@@ -240,7 +264,7 @@ public class MainActivity extends Activity implements Fm.Listener {
         } catch (Throwable ignored) { }
         if (Fm.get().isRecording()) {
             String name = Fm.get().stopRecording();
-            if (name != null) Toast.makeText(this, "تم حفظ التسجيل: " + name, Toast.LENGTH_LONG).show();
+            if (name != null) Toast.makeText(this, getString(R.string.rec_saved, name), Toast.LENGTH_LONG).show();
         }
         cancelSleepSilent();
         Fm.get().stop();
@@ -249,33 +273,31 @@ public class MainActivity extends Activity implements Fm.Listener {
     }
 
     private void cancelSleepSilent() {
-        if (sleepRunnable != null) ui.removeCallbacks(sleepRunnable);
-        sleepRunnable = null;
-        sleepMinutes = 0;
+        cancelSleepTimer();
     }
 
     private void toggleRecord() {
         if (Fm.get().isRecording()) {
             String name = Fm.get().stopRecording();
             renderRecordIcon();
-            Toast.makeText(this, name != null ? "تم حفظ التسجيل: " + name
-                    : "وقف التسجيل", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, name != null ? getString(R.string.rec_saved, name)
+                    : getString(R.string.rec_stopped), Toast.LENGTH_LONG).show();
             return;
         }
         Fm.State s = Fm.get().snapshot();
         if (!s.running) {
-            Toast.makeText(this, "شغّل الراديو الأول", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.rec_need_radio), Toast.LENGTH_SHORT).show();
             return;
         }
         if (Fm.get().scanning()) {
-            Toast.makeText(this, "استنى لما البحث يخلص الأول", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.wait_search_finish), Toast.LENGTH_SHORT).show();
             return;
         }
         if (Fm.get().startRecording()) {
             renderRecordIcon();
-            Toast.makeText(this, "بدأ التسجيل… " + fmt(s.freq), Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.rec_started_at_fmt, fmt(s.freq)), Toast.LENGTH_SHORT).show();
         } else {
-            Toast.makeText(this, "مقدرتش أبدأ التسجيل", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.rec_failed_to_start), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -285,7 +307,7 @@ public class MainActivity extends Activity implements Fm.Listener {
         recIconOn = on;
         btnRecord.setTag(on ? "on" : "off");
         btnRecord.setImageResource(on ? R.drawable.ic_stop : R.drawable.ic_record);
-        btnRecord.setColorFilter(on ? 0xFFFF8A80 : 0xFF93A0AC);
+        btnRecord.setColorFilter(getResources().getColor(on ? R.color.danger : R.color.muted, getTheme()));
     }
 
     private void togglePower() {
@@ -306,20 +328,24 @@ public class MainActivity extends Activity implements Fm.Listener {
 
     private void renderOutput() {
         boolean speaker = "speaker".equals(Fm.get().outputDevice());
-        outputBtn.setText(speaker ? "سماعة الأذن" : "السماعة الخارجية");
+        if (btnOutput != null) {
+            btnOutput.setImageResource(speaker ? R.drawable.ic_speaker : R.drawable.ic_headset);
+            btnOutput.setColorFilter(getResources().getColor(speaker ? R.color.primary : R.color.muted, getTheme()));
+            btnOutput.setContentDescription(speaker ? getString(R.string.output_speaker) : getString(R.string.output_headset));
+        }
     }
 
     private void renderGain() {
         int g = Fm.get().snapshot().gain;
-        gainLabel.setText(g == 0 ? "التكبير التلقائي: مقفول (خام)" : "التكبير التلقائي " + g + "/15");
+        gainLabel.setText(g == 0 ? getString(R.string.agc_off) : getString(R.string.auto_gain_fmt, g));
     }
 
     private void renderDac() { dacLabel.setText(dacText(Fm.get().snapshot().dac)); }
 
-    private static String dacText(int v) {
-        if (v <= 0) return "DAC Gain 0 · صامت";
+    private String dacText(int v) {
+        if (v <= 0) return getString(R.string.dac_silent);
         double db = 20.0 * Math.log10(v / 130.0);
-        return String.format(Locale.US, "DAC Gain %d · %+.1f dB من الستوك", v, db);
+        return getString(R.string.dac_fmt, v, String.format(Locale.US, "%+.1f", db));
     }
 
     private static int clamp(int v, int lo, int hi) { return Math.max(lo, Math.min(hi, v)); }
@@ -327,6 +353,8 @@ public class MainActivity extends Activity implements Fm.Listener {
     @Override
     protected void onResume() {
         super.onResume();
+        // Pick up language/theme changes made in SettingsActivity.
+        if (LocaleHelper.needsRecreate(this)) { recreate(); return; }
         Fm.get().addListener(this);
         renderTabs();
         renderStations();
@@ -354,22 +382,15 @@ public class MainActivity extends Activity implements Fm.Listener {
             renderFavIconFor(s.freq);
         }
 
-        if (s.busy && !s.running) powerBtn.setText("إلغاء");
-        else if (s.running || s.busy) powerBtn.setText("إيقاف");
-        else powerBtn.setText("تشغيل");
+        // Top power icon is the play/stop toggle (bottom button removed).
         int iconState = s.running ? 1 : (s.busy ? 2 : 0);
         if (iconState != powerIconState) {
             powerIconState = iconState;
             int res = iconState == 1 ? R.drawable.ic_pause
                     : iconState == 2 ? R.drawable.ic_stop : R.drawable.ic_play;
-            Drawable d = getDrawable(res);
-            if (d != null) {
-                d.setTint(getResources().getColor(R.color.onPrimary, getTheme()));
-                powerBtn.setCompoundDrawablePadding(dp(8));
-                powerBtn.setCompoundDrawablesRelativeWithIntrinsicBounds(d, null, null, null);
-            }
+            btnPowerTop.setImageResource(res);
         }
-        btnPowerTop.setColorFilter(s.running ? 0xFF9CC7FF : 0xFF93A0AC);
+        btnPowerTop.setColorFilter(getResources().getColor(s.running ? R.color.primary : R.color.muted, getTheme()));
         renderRecordIcon();
 
         meter.setProgress(s.level);
@@ -378,7 +399,7 @@ public class MainActivity extends Activity implements Fm.Listener {
         boolean rds = (s.subchans & 0x10) != 0;
         badgeStereo.setVisibility(s.running ? View.VISIBLE : View.GONE);
         badgeStereo.setText(stereo ? "STEREO" : "MONO");
-        badgeStereo.setTextColor(stereo ? 0xFF9CC7FF : 0xFF93A0AC);
+        badgeStereo.setTextColor(getResources().getColor(stereo ? R.color.primary : R.color.muted, getTheme()));
 
         String ps = Fm.get().rdsPs();
         String rt = Fm.get().rdsRt();
@@ -387,21 +408,21 @@ public class MainActivity extends Activity implements Fm.Listener {
 
         String state;
         if (s.msg != null && !s.msg.isEmpty()) state = s.msg;
-        else if (!s.running && !s.busy) state = "متوقف";
-        else state = "شغّال";
+        else if (!s.running && !s.busy) state = getString(R.string.stopped);
+        else state = getString(R.string.running);
         StringBuilder sb = new StringBuilder(state);
-        if (sleepMinutes > 0) sb.append(" · مؤقت ").append(sleepMinutes).append(" د");
+        if (sleepMinutesShared > 0) sb.append(getString(R.string.sleep_suffix_fmt, sleepMinutesShared));
         if (s.running) {
-            if (s.rssi >= 0) sb.append(" · إشارة ").append(s.rssi);
+            if (s.rssi >= 0) sb.append(getString(R.string.signal_fmt, s.rssi));
             if (s.snr >= 0) sb.append(" · SNR ").append(s.snr);
         }
         statusView.setText(sb.toString());
 
         int v = am.getStreamVolume(AudioManager.STREAM_MUSIC);
         int vmax = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
-        infoView.setText(String.format(Locale.US, "الصوت %d/%d · تكبير %+.1f dB · rms %d · peak %d", v, vmax, s.boostDb, s.rms, s.peak));
+        infoView.setText(getString(R.string.info_fmt, v, vmax, s.boostDb, s.rms, s.peak));
         renderGain();
-        btnSleep.setColorFilter(sleepMinutes > 0 ? 0xFF9CC7FF : 0xFF93A0AC);
+        if (btnSettings != null) btnSettings.setColorFilter(getResources().getColor(R.color.primary, getTheme()));
     }
 
     // ------------------------------------------------------------- stations
@@ -472,7 +493,7 @@ public class MainActivity extends Activity implements Fm.Listener {
         if (ex != null) {
             favs.remove(ex);
             saveStations(KEY_FAVS, favs);
-            Toast.makeText(this, "اتشالت من المفضلة", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.removed_from_fav), Toast.LENGTH_SHORT).show();
         } else {
             String name = ((int) Math.round(currentDisplayedFreq() * 10) == t) ? currentPsName() : "";
             favs.add(new Station(f, name));
@@ -482,7 +503,7 @@ public class MainActivity extends Activity implements Fm.Listener {
                 all.add(new Station(f, name));
                 saveStations(KEY_ALL, all);
             }
-            Toast.makeText(this, "اتحفظت في المفضلة: " + fmt(f), Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.saved_to_fav_fmt, fmt(f)), Toast.LENGTH_SHORT).show();
         }
         renderFavIconFor(currentDisplayedFreq());
         renderStations();
@@ -513,8 +534,8 @@ public class MainActivity extends Activity implements Fm.Listener {
         if (list.isEmpty()) {
             stationHint.setVisibility(View.VISIBLE);
             stationHint.setText(showFavs
-                    ? "اضغط ★ عشان تحفظ المحطة الحالية في المفضلة"
-                    : "لسه مفيش محطات محفوظة — اعمل بحث تلقائي أو ضيف المحطة الحالية");
+                    ? getString(R.string.hint_tap_star)
+                    : getString(R.string.no_stations_saved));
             return;
         }
         stationHint.setVisibility(View.GONE);
@@ -540,14 +561,14 @@ public class MainActivity extends Activity implements Fm.Listener {
         rp.topMargin = dp(8);
         row.setLayoutParams(rp);
 
-        Button auto = makePillButton("بحث تلقائي");
+        Button auto = makePillButton(getString(R.string.auto_scan));
         LinearLayout.LayoutParams lp1 = new LinearLayout.LayoutParams(0, dp(44), 1f);
         lp1.setMarginEnd(dp(6));
         auto.setLayoutParams(lp1);
         auto.setOnClickListener(v -> startAutoScan());
         row.addView(auto);
 
-        Button add = makePillButton("إضافة الحالية");
+        Button add = makePillButton(getString(R.string.add_current));
         LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(0, dp(44), 1f);
         lp2.setMarginStart(dp(6));
         add.setLayoutParams(lp2);
@@ -561,29 +582,29 @@ public class MainActivity extends Activity implements Fm.Listener {
         int t = (int) Math.round(f * 10);
         List<Station> all = loadStations(KEY_ALL);
         if (findStation(all, t) != null) {
-            Toast.makeText(this, "المحطة موجودة أصلاً", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.station_exists), Toast.LENGTH_SHORT).show();
             return;
         }
         all.add(new Station(f, currentPsName()));
         saveStations(KEY_ALL, all);
-        Toast.makeText(this, "اتضافت: " + fmt(f), Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, getString(R.string.station_added_fmt, fmt(f)), Toast.LENGTH_SHORT).show();
         renderStations();
     }
 
     private void startAutoScan() {
         if (!Fm.get().snapshot().running) {
-            Toast.makeText(this, "شغّل الراديو الأول", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.rec_need_radio), Toast.LENGTH_SHORT).show();
             return;
         }
         if (Fm.get().scanning()) {
             Fm.get().cancelScan();
-            Toast.makeText(this, "اتلغى البحث", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.scan_cancelled), Toast.LENGTH_SHORT).show();
             return;
         }
         showFavs = false;
         renderTabs();
         renderStations();
-        Toast.makeText(this, "البحث التلقائي شغال… ممكن ياخد حوالي دقيقتين", Toast.LENGTH_LONG).show();
+        Toast.makeText(this, getString(R.string.auto_scan_running), Toast.LENGTH_LONG).show();
         Fm.get().scanAllStations(freqs -> {
             List<Station> all = loadStations(KEY_ALL);
             int added = 0;
@@ -593,7 +614,7 @@ public class MainActivity extends Activity implements Fm.Listener {
             }
             saveStations(KEY_ALL, all);
             renderStations();
-            Toast.makeText(this, "البحث التلقائي: لقينا " + freqs.size() + " محطة (" + added + " جديدة)",
+            Toast.makeText(this, getString(R.string.auto_scan_found_fmt, freqs.size(), added),
                     Toast.LENGTH_LONG).show();
         });
     }
@@ -624,7 +645,7 @@ public class MainActivity extends Activity implements Fm.Listener {
         col.addView(nameView);
 
         TextView sub = new TextView(this);
-        sub.setText(fmt(s.freq) + (current ? "  ·  المحطة الحالية" : ""));
+        sub.setText(fmt(s.freq) + (current ? getString(R.string.current_station) : ""));
         sub.setTextColor(getResources().getColor(R.color.muted, getTheme()));
         sub.setTextSize(12);
         col.addView(sub);
@@ -687,10 +708,10 @@ public class MainActivity extends Activity implements Fm.Listener {
         edit.setSingleLine(true);
         edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         edit.setSelection(edit.getText().length());
-        new AlertDialog.Builder(this, R.style.DialogTheme)
-                .setTitle("اسم المحطة")
+        new AlertDialog.Builder(this, LocaleHelper.dialogTheme(this))
+                .setTitle(R.string.station_name_title)
                 .setView(dialogContent(edit))
-                .setPositiveButton("حفظ", (d, w) -> {
+                .setPositiveButton(R.string.save_lbl, (d, w) -> {
                     String name = edit.getText().toString().trim();
                     for (String key : new String[]{KEY_FAVS, KEY_ALL}) {
                         List<Station> list = loadStations(key);
@@ -699,16 +720,16 @@ public class MainActivity extends Activity implements Fm.Listener {
                     }
                     renderStations();
                 })
-                .setNegativeButton("إلغاء", null)
+                .setNegativeButton(getString(R.string.cancel), null)
                 .show();
     }
 
     private void confirmDelete(final Station s) {
         String label = fmt(s.freq) + ((s.name != null && !s.name.trim().isEmpty()) ? " · " + s.name.trim() : "");
-        new AlertDialog.Builder(this, R.style.DialogTheme)
-                .setTitle("حذف المحطة؟")
+        new AlertDialog.Builder(this, LocaleHelper.dialogTheme(this))
+                .setTitle(R.string.delete_station_title)
                 .setMessage(label)
-                .setPositiveButton("حذف", (d, w) -> {
+                .setPositiveButton(R.string.delete_lbl, (d, w) -> {
                     for (String key : new String[]{KEY_FAVS, KEY_ALL}) {
                         List<Station> list = loadStations(key);
                         Station hit = findStation(list, s.tenth());
@@ -716,9 +737,9 @@ public class MainActivity extends Activity implements Fm.Listener {
                     }
                     renderFavIconFor(currentDisplayedFreq());
                     renderStations();
-                    Toast.makeText(this, "اتحذفت: " + fmt(s.freq), Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, getString(R.string.station_deleted_fmt, fmt(s.freq)), Toast.LENGTH_SHORT).show();
                 })
-                .setNegativeButton("إلغاء", null)
+                .setNegativeButton(getString(R.string.cancel), null)
                 .show();
     }
 
@@ -729,10 +750,10 @@ public class MainActivity extends Activity implements Fm.Listener {
         edit.setSingleLine(true);
         edit.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         edit.setSelection(edit.getText().length());
-        new AlertDialog.Builder(this, R.style.DialogTheme)
-                .setTitle("دخول التردد (MHz)")
+        new AlertDialog.Builder(this, LocaleHelper.dialogTheme(this))
+                .setTitle(R.string.freq_entry_title)
                 .setView(dialogContent(edit))
-                .setPositiveButton("توليف", (d, w) -> {
+                .setPositiveButton(R.string.tune_lbl, (d, w) -> {
                     try {
                         double v = Double.parseDouble(edit.getText().toString().trim().replace(",", "."));
                         if (v < Fm.MIN_MHZ || v > Fm.MAX_MHZ) throw new NumberFormatException();
@@ -743,46 +764,14 @@ public class MainActivity extends Activity implements Fm.Listener {
                         showFreq(f);
                         renderStations();
                     } catch (Throwable ignored) {
-                        Toast.makeText(this, "تردد غير صحيح (87.5 - 108.0)", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, getString(R.string.invalid_freq), Toast.LENGTH_SHORT).show();
                     }
                 })
-                .setNegativeButton("إلغاء", null)
+                .setNegativeButton(getString(R.string.cancel), null)
                 .show();
     }
 
-    private void cancelSleep() {
-        if (sleepRunnable != null) ui.removeCallbacks(sleepRunnable);
-        sleepRunnable = null;
-        sleepMinutes = 0;
-        btnSleep.setColorFilter(0xFF93A0AC);
-    }
-
-    private void showSleepDialog() {
-        final int[] mins = {15, 30, 60};
-        new AlertDialog.Builder(this, R.style.DialogTheme)
-                .setTitle("مؤقت النوم")
-                .setItems(new String[]{"15 دقيقة", "30 دقيقة", "60 دقيقة", "إلغاء المؤقت"}, (d, which) -> {
-                    if (which >= mins.length) {
-                        cancelSleep();
-                        render(Fm.get().snapshot());
-                        Toast.makeText(this, "اتلغى مؤقت النوم", Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    cancelSleep();
-                    sleepMinutes = mins[which];
-                    btnSleep.setColorFilter(0xFF9CC7FF);
-                    sleepRunnable = () -> {
-                        sleepMinutes = 0;
-                        Fm.get().stop();
-                        FmService.stop(this);
-                        Toast.makeText(this, "مؤقت النوم: اتقفل الراديو", Toast.LENGTH_SHORT).show();
-                    };
-                    ui.postDelayed(sleepRunnable, sleepMinutes * 60_000L);
-                    render(Fm.get().snapshot());
-                    Toast.makeText(this, "الراديو هيقفل بعد " + sleepMinutes + " دقيقة", Toast.LENGTH_SHORT).show();
-                })
-                .show();
-    }
+    // Sleep timer now lives in SettingsActivity (shared static timer above).
 
     // ------------------------------------------------------------- recordings
 
@@ -869,20 +858,20 @@ public class MainActivity extends Activity implements Fm.Listener {
 
     private void showRecordingsDialog() {
         final List<RecEntry> recs = loadRecordings();
-        AlertDialog.Builder b = new AlertDialog.Builder(this, R.style.DialogTheme)
-                .setTitle("التسجيلات");
+        AlertDialog.Builder b = new AlertDialog.Builder(this, LocaleHelper.dialogTheme(this))
+                .setTitle(R.string.sec_recordings);
         if (recs.isEmpty()) {
-            b.setMessage("لسه مفيش تسجيلات — دوس على زر التسجيل الأحمر فوق أثناء التشغيل")
-                    .setNeutralButton("مكان الحفظ", (d, w) -> showRecLocationDialog())
-                    .setPositiveButton("تمام", null)
+            b.setMessage(R.string.no_recordings_main)
+                    .setNeutralButton(R.string.save_location, (d, w) -> showRecLocationDialog())
+                    .setPositiveButton(R.string.ok, null)
                     .show();
             return;
         }
         String[] labels = new String[recs.size()];
         for (int i = 0; i < recs.size(); i++) labels[i] = recs.get(i).name;
         b.setItems(labels, (d, which) -> openRecording(recs.get(which)))
-                .setNeutralButton("مكان الحفظ", (dd, w) -> showRecLocationDialog())
-                .setPositiveButton("إغلاق", null)
+                .setNeutralButton(R.string.save_location, (dd, w) -> showRecLocationDialog())
+                .setPositiveButton(R.string.close, null)
                 .show();
         // long-press a row to delete: rebuild with a long-click via list view is
         // not exposed pre-show; deletion lives in the confirm below (tap = play).
@@ -909,9 +898,9 @@ public class MainActivity extends Activity implements Fm.Listener {
             Intent i = new Intent(Intent.ACTION_VIEW)
                     .setDataAndType(uri, "audio/*")
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            startActivity(Intent.createChooser(i, "تشغيل التسجيل"));
+            startActivity(Intent.createChooser(i, getString(R.string.play_recording)));
         } catch (Throwable t) {
-            Toast.makeText(this, "مفيش مشغّل صوت للملف ده", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.no_player), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -919,13 +908,13 @@ public class MainActivity extends Activity implements Fm.Listener {
         SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
         String cur = p.getString("rec_loc", "music");
         String[] labels = {
-                "الموسيقى (Music/FM Radio)",
-                "ملفات التطبيق",
-                "مجلد من اختياري…",
+                getString(R.string.location_music),
+                getString(R.string.location_app),
+                getString(R.string.location_custom),
         };
         int checked = "app".equals(cur) ? 1 : "custom".equals(cur) ? 2 : 0;
-        new AlertDialog.Builder(this, R.style.DialogTheme)
-                .setTitle("مكان حفظ التسجيلات")
+        new AlertDialog.Builder(this, LocaleHelper.dialogTheme(this))
+                .setTitle(R.string.rec_location_title)
                 .setSingleChoiceItems(labels, checked, (d, which) -> {
                     d.dismiss();
                     if (which == 2) {
@@ -933,15 +922,15 @@ public class MainActivity extends Activity implements Fm.Listener {
                             startActivityForResult(
                                     new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), REQ_PICK_FOLDER);
                         } catch (Throwable t) {
-                            Toast.makeText(this, "منتقي المجلد مش متاح", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(this, getString(R.string.picker_unavailable), Toast.LENGTH_SHORT).show();
                         }
                     } else {
                         String mode = which == 1 ? "app" : "music";
                         p.edit().putString("rec_loc", mode).apply();
-                        Toast.makeText(this, "مكان الحفظ: " + labels[which], Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, getString(R.string.location_is, labels[which]), Toast.LENGTH_SHORT).show();
                     }
                 })
-                .setNegativeButton("إلغاء", null)
+                .setNegativeButton(getString(R.string.cancel), null)
                 .show();
     }
 
@@ -959,7 +948,7 @@ public class MainActivity extends Activity implements Fm.Listener {
                 .putString("rec_tree", uri.toString())
                 .putString("rec_loc", "custom")
                 .apply();
-        Toast.makeText(this, "مكان الحفظ اتغير لمجلد مختار", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, R.string.folder_changed, Toast.LENGTH_SHORT).show();
     }
 
     @Override
@@ -967,7 +956,7 @@ public class MainActivity extends Activity implements Fm.Listener {
         try { unregisterReceiver(closeReceiver); } catch (Throwable ignored) { }
         ui.removeCallbacksAndMessages(null);
         dacHandler.removeCallbacksAndMessages(null);
-        if (sleepRunnable != null) ui.removeCallbacks(sleepRunnable);
+        // sleep timer is shared/static; closed with the process.
         Fm.get().removeListener(this);
         super.onDestroy();
     }
