@@ -16,6 +16,7 @@ All projects here target the **Samsung Galaxy A21s (SM-A217F)** on **PixelExperi
 | **WiFi ADB Keeper / الحفاظ على ADB الواي-فاي** | Keeps ADB over Wi-Fi alive without a USB cable (survives USB/OTG flips and reboots) / يخلي ADB على الواي-فاي شغال دايمًا من غير كابل USB (بيتحمل فصل الـUSB/OTG والريبووت) | [`projects/wifi-adb-keeper/`](projects/wifi-adb-keeper/) |
 | **VoLTE (IMS) / تشغيل المكالمات الصوتية** | VoLTE via the Phh IMS stack — **paused and rolled back from the device**, source/docs kept for reference / تشغيل VoLTE بستاك Phh IMS — **متوقف مؤقتًا ومتراجع عنه من الجهاز**، السورس والتوثيق للمرجعية | [`projects/a21s-ims-port/`](projects/a21s-ims-port/) |
 | **RD9700 Ethernet / إيثرنت USB** | USB 2.0 Ethernet dongle driver (CoreChip RD9700) — full build + diagnosis / تعريف محوّل إيثرنت USB (CoreChip RD9700) — بناء وتشخيص كامل | [`projects/rd9700-ethernet/`](projects/rd9700-ethernet/) |
+| **48MP Camera / كاميرا 48 ميجا** | Genuine 8000×6000 capture on the stock HAL (cameraserver + HAL binary patches, bundled Camera48 app; works in OpenCamera too) — **experimental** / تصوير فعلي 8000×6000 على الـHAL الأصلي (باتشات cameraserver وHAL + تطبيق Camera48 مدمج؛ شغال في OpenCamera كمان) — **تجريبي** | [`projects/48mp-camera/`](projects/48mp-camera/) |
 
 > **Note / ملحوظة:** There is no combined bundle anymore. Install each project on its own from Magisk (or recovery where provided) — see that project's folder for install and verification steps.  
 > مفيش زيب مجمّع بعد كده. كل مشروع بيتركّب لوحده من Magisk (أو الريكفري إن وجد) — شوف فولدر المشروع نفسه للتثبيت والتحقق.
@@ -38,7 +39,7 @@ The full Arabic guide for the core fixes is in [`README-AR.txt`](README-AR.txt).
 | Patched dialer MD5 / MD5 الديالر المعدّل | `afda7acfc72a8c6bcfae6470b1a86ffe` |
 | service.sh MD5 | `6403dc9f93541545fc0f881feac65bf8` |
 | Face overlay MD5 | `4aa9952af09c0049239c92340f72794c` (23754 bytes) |
-| Camera HAL MD5 | `14a8490731b4b2c09510d0bfd9feb8af` (stock — untouched / الأصلي — ما اتنعدلش) |
+| Camera HAL MD5 | `14a8490731b4b2c09510d0bfd9feb8af` (stock; the experimental `48mp-camera` patch10 overlays a patched copy, MD5 `9e344c1ac49540246bc74c3571a0a96f`) / الستوك؛ باتش `48mp-camera` التجريبي بيضيف نسخة معدّلة كـoverlay |
 
 ### Props after install (depending on enabled projects) / الخصائص بعد التركيب (حسب المشاريع المفعّلة)
 
@@ -66,8 +67,8 @@ Face: sensorId 1008 / CustomFaceProvider
   متعملش force-stop أو battery restriction لـ TrebleApp.
 - `Alternate audio policy` must stay OFF (`key_samsung_alternate_audio_policy=false`).  
   `Alternate audio policy` لازم يفضل OFF.
-- Do not touch the current camera properties (`camera_ids=false`, `include_all_cameras=true`). No camera patch ships in this repo.  
-  خصائص الكاميرا الحالية متلمسش. مفيش أي باتش كاميرا في الريبو ده.
+- The current camera properties (`camera_ids=false`, `include_all_cameras=true`) are part of the baseline — don't change them. The only camera patch in this repo is the **experimental** `48mp-camera` project (opt-in, binary patches to cameraserver/HAL libraries; read its README warnings before flashing).  
+  خصائص الكاميرا الحالية جزء من الأساس — متغيرهاش. باتش الكاميرا الوحيد في الريبو هو مشروع `48mp-camera` **التجريبي** (اختياري، باتشات ثنائية لمكتبات cameraserver والـHAL؛ اقرأ تحذيراته قبل التثبيت).
 - The VoLTE project (`a21s-ims-port`) is **paused and rolled back** — its zip/source are for reference only; don't flash it unless you want to resume that work.  
   مشروع الـVoLTE (`a21s-ims-port`) **متوقف ومتراجع عنه** — الزيب والسورس للمرجعية فقط، متثبّتوش إلا لو عايز تستأنف الشغل.
 - After a Format Data, modules install from each project's zip on first boot — but Magisk must still be flashed too.  

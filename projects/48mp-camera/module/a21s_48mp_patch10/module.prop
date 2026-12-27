@@ -1,0 +1,6 @@
+id=a21s_48mp_patch10
+name=A21s 48MP Patch10 (system-wide, back-main only)
+version=1.0
+versionCode=1
+author=mega_19 (local)
+description=cameraserver pass-through + HAL Samsung flag + 8000x6000 advertised only for tetra (GM2) main camera + Camera48 app. EXPERIMENTAL - remove module + reboot to undo.
