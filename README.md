@@ -17,6 +17,7 @@ All projects here target the **Samsung Galaxy A21s (SM-A217F)** on **PixelExperi
 | **VoLTE (IMS) / تشغيل المكالمات الصوتية** | VoLTE via the Phh IMS stack — **paused and rolled back from the device**, source/docs kept for reference / تشغيل VoLTE بستاك Phh IMS — **متوقف مؤقتًا ومتراجع عنه من الجهاز**، السورس والتوثيق للمرجعية | [`projects/a21s-ims-port/`](projects/a21s-ims-port/) |
 | **RD9700 Ethernet / إيثرنت USB** | USB 2.0 Ethernet dongle driver (CoreChip RD9700) — full build + diagnosis / تعريف محوّل إيثرنت USB (CoreChip RD9700) — بناء وتشخيص كامل | [`projects/rd9700-ethernet/`](projects/rd9700-ethernet/) |
 | **48MP Camera / كاميرا 48 ميجا** | Genuine 8000×6000 capture on the stock HAL (cameraserver + HAL binary patches, bundled Camera48 app; works in OpenCamera too) — **experimental** / تصوير فعلي 8000×6000 على الـHAL الأصلي (باتشات cameraserver وHAL + تطبيق Camera48 مدمج؛ شغال في OpenCamera كمان) — **تجريبي** | [`projects/48mp-camera/`](projects/48mp-camera/) |
+| **Quick Glance Off / إيقاف النظرة السريعة** | Disables At a Glance (`smartspace=0`), hides the launcher date header, and frees the top row for shortcuts (patched NexusLauncher overlay) / إيقاف النظرة السريعة + إخفاء تاريخ اللانشر وتحرير الصف العلوي للشورت كت (أوفرلاي لانشر معدل) | [`projects/quick-glance-remover/`](projects/quick-glance-remover/) |
 
 > **Note / ملحوظة:** There is no combined bundle anymore. Install each project on its own from Magisk (or recovery where provided) — see that project's folder for install and verification steps.  
 > مفيش زيب مجمّع بعد كده. كل مشروع بيتركّب لوحده من Magisk (أو الريكفري إن وجد) — شوف فولدر المشروع نفسه للتثبيت والتحقق.
@@ -71,6 +72,8 @@ Face: sensorId 1008 / CustomFaceProvider
   خصائص الكاميرا الحالية جزء من الأساس — متغيرهاش. باتش الكاميرا الوحيد في الريبو هو مشروع `48mp-camera` **التجريبي** (اختياري، باتشات ثنائية لمكتبات cameraserver والـHAL؛ اقرأ تحذيراته قبل التثبيت).
 - The VoLTE project (`a21s-ims-port`) is **paused and rolled back** — its zip/source are for reference only; don't flash it unless you want to resume that work.  
   مشروع الـVoLTE (`a21s-ims-port`) **متوقف ومتراجع عنه** — الزيب والسورس للمرجعية فقط، متثبّتوش إلا لو عايز تستأنف الشغل.
+- The Quick Glance project (`quick-glance-remover`) overlays a **re-signed** NexusLauncher APK (signed with a local key, not Google's) — it boots and works on this ROM, but signature-level permissions are a risk to watch; removing the module + reboot restores the stock signed launcher.  
+  مشروع النظرة السريعة (`quick-glance-remover`) بيتركّب كأوفرلاي لانشر Nexus **معاد توقيعه** (بمفتاح محلي مش مفتاح جوجل) — شغال على الروم دي، بس أذونات الـsignature-level خطر لازم متابعته؛ إزالة الموديول + ريبووت بترجّع اللانشر الأصلي الموقّع.
 - After a Format Data, modules install from each project's zip on first boot — but Magisk must still be flashed too.  
   لو عملت Format Data، الموديولات تتنصب من زيب كل مشروع في أول إقلاع — بس لازم تفلش Magisk كمان.
 

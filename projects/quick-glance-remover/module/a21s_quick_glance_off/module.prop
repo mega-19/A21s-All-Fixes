@@ -1,0 +1,6 @@
+id=a21s_quick_glance_off
+name=A21s Quick Glance Off
+version=1.9
+versionCode=10
+author=mega_19 (local)
+description=Disables launcher At a Glance (Settings.Secure smartspace=0 every boot) and hides the Smartspace date header (patched NexusLauncher APK overlay). Remove module + reboot to restore.
